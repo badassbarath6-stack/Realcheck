@@ -24,6 +24,9 @@ def install_offline_exchange_metadata(exchange):
     exchange._api_async.markets=exchange._api.markets
 
 def main():
+    # Legacy Zeus source imports numpy.lib.math; restore the stdlib math alias for compatibility.
+    import math, numpy
+    numpy.lib.math = math
     from freqtrade.resolvers import ExchangeResolver
     original=ExchangeResolver.load_exchange
     def load_exchange_offline(config,*,exchange_config=None,validate=True,load_leverage_tiers=False):
