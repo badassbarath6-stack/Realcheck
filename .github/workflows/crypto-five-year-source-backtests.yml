@@ -1,28 +1,29 @@
-name: Five Year Crypto Futures Source Backtests # rerun after wallet sizing correction
+name: Six Profitable TP Engines - Top 10 Binance USD-M Futures
 on:
   push:
     branches:
-      - research/crypto-5y-source-backtests
+      - research/profitable-tp-top10-backtest
     paths:
-      - "research/engine_audit/run_1000_source_five_year.py"
-      - "research/engine_audit/download_binance_vision_futures.py"
-      - "research/engine_audit/offline_freqtrade_cli.py"
+      - "research/engine_audit/download_binance_top10.py"
+      - "research/engine_audit/offline_freqtrade_cli_top10.py"
+      - "research/engine_audit/run_profitable_tp_top10.py"
       - ".github/workflows/crypto-five-year-source-backtests.yml"
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
-  five-year-batch:
+  top10-profitable-tp:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: research/crypto-5y-source-backtests
+          ref: research/profitable-tp-top10-backtest
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Retrieve verified 1,000-source harvest
+      - name: Retrieve immutable 1,000-source harvest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -31,27 +32,25 @@ jobs:
           cp -a /tmp/harvest-download/. source-harvest/
           test "$(find source-harvest/sources -type f | wc -l)" -eq 1000
           test -f source-harvest/manifest.csv
-      - name: Install native Freqtrade runtime
+      - name: Install native strategy runtimes
         run: |
           python -m pip install --upgrade pip wheel
-          python -m pip install freqtrade
+          python -m pip install freqtrade pyarrow requests pandas technical ta "pynesys-pynecore[cli]>=6.12.1"
           freqtrade --version
-      - name: Build five years of local futures candles from checksum-verified Binance Vision archives
+      - name: Fetch current top ten and build five years of verified Binance USD-M candles
         run: |
-          python -m pip install --upgrade pyarrow
-          python research/engine_audit/download_binance_vision_futures.py
+          python research/engine_audit/download_binance_top10.py
+          test -s five-year-results/market_universe.json
           test -s five-year-results/data_manifest.json
           find user_data/data/binance/futures -type f -name '*.feather' | sort
-      - name: Run source-by-source native strategy backtests
+      - name: Run the six original take-profit engines on all ten markets
         run: |
-          python research/engine_audit/run_1000_source_five_year.py
-      - name: Verify and publish results
+          python research/engine_audit/run_profitable_tp_top10.py
+      - name: Upload complete trade ledger and performance reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: crypto-five-year-source-backtest-results
-          path: |
-            five-year-results/
-            user_data/backtest_results/
+          name: profitable-tp-six-engines-top10-five-year-results
+          path: five-year-results/
           if-no-files-found: warn
           retention-days: 90
