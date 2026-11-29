@@ -69,7 +69,10 @@ def metrics(trades,engine,source_id,original_name,symbol,tf,year=None):
 def run_freqtrade(e,source_path,pairs):
     temp=Path("/tmp/realcheck-selected-strategies")
     temp.mkdir(exist_ok=True)
-    shutil.copy2(source_path,temp/f"{e['source_id']}.py")
+    src_text=source_path.read_text(encoding="utf-8")
+    # Compatibility-only rename for Freqtrade 2026; original harvested source remains hash-verified and unchanged.
+    src_text=src_text.replace("sell_profit_only", "exit_profit_only")
+    (temp/f"{e['source_id']}.py").write_text(src_text,encoding="utf-8")
     config={"dry_run":True,"strategy":e["class"],"timeframe":e["tf"],
       "trading_mode":"futures","margin_mode":"isolated","stake_currency":"USDT",
       "stake_amount":NOTIONAL,"dry_run_wallet":200000,"tradable_balance_ratio":0.99,
@@ -134,7 +137,7 @@ def run_pynecore(e,universe):
               for r in d.itertuples()]
             tick=float(meta["tick_size"])
             si=SymInfo(prefix="BINANCE",ticker=symbol,currency="USDT",basecurrency=meta["base"],
-              description=f"Binance USD-M {symbol}",period=str(minutes),type="crypto",mintick=tick,
+              description=f"Binance USD-M {symbol}",period=str(minutes),type="crypto",mintick=tick,mincontract=1.0,
               pricescale=max(1,int(round(1/tick))),minmove=1,pointvalue=1.0,timezone="UTC",
               volumetype="base",opening_hours=[],session_starts=[],session_ends=[])
             runner=ScriptRunner(script_path=compiled,ohlcv_iter=candles,syminfo=si)
